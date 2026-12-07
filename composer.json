@@ -7,8 +7,10 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "anthropic-ai/sdk": "^1.17",
         "firebase/php-jwt": "^7.1",
         "google/auth": "^1.52",
+        "guzzlehttp/guzzle": "^7",
         "laravel/framework": "^13.8",
         "laravel/tinker": "^3.0",
         "smalot/pdfparser": "^2.12"

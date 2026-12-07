@@ -16,6 +16,8 @@ return [
 
     'google' => [
         'spreadsheet_id' => env('GOOGLE_SPREADSHEET_ID'),
+        // Sheet séparé où le traitement par lots écrit ses résultats (jamais le sheet client)
+        'spreadsheet_id_ia' => env('GOOGLE_SPREADSHEET_ID_IA'),
     ],
 
     'anthropic' => [

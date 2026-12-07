@@ -112,3 +112,41 @@ Oui — l'application met à jour les données sans écraser ce que vous avez re
 
 **Q : Combien de PDFs puis-je traiter à la fois ?**
 Autant que vous voulez — l'application les traite un par un automatiquement. 20 PDFs prennent environ 2-3 minutes.
+
+---
+
+## Traitement par lots (toutes les fiches d'un dossier)
+
+Pour remplir une famille entière sans déposer les PDF 5 par 5. Le texte des PDF est extrait sur ton PC, seul le texte est envoyé à Claude (modèle Haiku 5.5). Les résultats vont dans un **sheet séparé** : le sheet du client est seulement lu, jamais modifié.
+
+### Une seule fois : préparer
+1. `composer install` (installe le SDK Anthropic ajouté au projet).
+2. Dans `.env`, ajouter l'identifiant du sheet résultats (la partie entre `/d/` et `/edit` de son lien) :
+   `GOOGLE_SPREADSHEET_ID_IA=...`
+   Il doit être différent de `GOOGLE_SPREADSHEET_ID` (le sheet client) : l'outil refuse sinon.
+3. Partager le sheet résultats en « Éditeur » avec l'adresse `client_email` de `storage/app/google-credentials.json`.
+
+### Tester sur 10 fiches (résultat immédiat)
+```
+php artisan catalogue:envoyer mains "C:\chemin\vers\Fiches\Mains" --test=10
+```
+L'outil affiche chaque produit et le **coût réel**. Il crée l'onglet « MAINS » dans le sheet résultats.
+Option `--simulation` : montre ce qui serait envoyé, sans rien payer.
+
+### Traiter tout le dossier (moitié prix)
+```
+php artisan catalogue:envoyer mains "C:\chemin\vers\Fiches\Mains"
+```
+Le dossier part en un seul lot. Le résultat arrive en général en moins d'une heure (24 h au maximum). Ensuite :
+```
+php artisan catalogue:recuperer
+```
+Si le lot n'est pas fini, la commande le dit : la relancer plus tard. Une copie CSV est aussi gardée dans `storage/app/lots/`.
+
+### Relire
+- Colonne **Alertes** : ce qui manque ou paraît douteux, PDF scannés, références non retrouvées dans le sheet client.
+- Colonnes **Référence sheet client / Ligne sheet client** : la ligne correspondante dans l'onglet de la famille.
+- Les valeurs des filtres reprennent exactement les listes de l'onglet « CATEGORIES ET FILTRES ».
+
+### Ajouter une famille
+Dans `config/familles.php`, copier le bloc `mains` et adapter : onglet source, onglet résultats, consignes et listes de valeurs.

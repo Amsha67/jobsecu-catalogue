@@ -11,9 +11,9 @@ class GoogleSheetsService
     private string $accessToken;
     private string $baseUrl = 'https://sheets.googleapis.com/v4/spreadsheets';
 
-    public function __construct()
+    public function __construct(?string $spreadsheetId = null)
     {
-        $this->spreadsheetId = config('services.google.spreadsheet_id');
+        $this->spreadsheetId = $spreadsheetId ?? config('services.google.spreadsheet_id');
         $this->accessToken = $this->getAccessToken();
     }
 
@@ -365,5 +365,66 @@ class GoogleSheetsService
         }
 
         return $produits;
+    }
+
+    /** Colonne A d'un onglet : numéro de ligne => valeur (lignes non vides). */
+    public function lireColonneA(string $onglet): array
+    {
+        $range = urlencode($onglet . '!A:A');
+        $response = Http::withoutVerifying()
+            ->withToken($this->accessToken)
+            ->get("{$this->baseUrl}/{$this->spreadsheetId}/values/{$range}");
+
+        if ($response->failed()) {
+            throw new \Exception("Lecture de l'onglet {$onglet} impossible : " . $response->body());
+        }
+        $refs = [];
+        foreach ($response->json()['values'] ?? [] as $i => $ligne) {
+            $v = trim($ligne[0] ?? '');
+            if ($v !== '') {
+                $refs[$i + 1] = $v;
+            }
+        }
+        return $refs;
+    }
+
+    /** Crée l'onglet avec ses en-têtes s'il n'existe pas encore. */
+    public function creerOngletSiAbsent(string $onglet, array $entetes): void
+    {
+        $sheets = Http::withoutVerifying()->withToken($this->accessToken)
+            ->get("{$this->baseUrl}/{$this->spreadsheetId}")->json()['sheets'] ?? [];
+        foreach ($sheets as $sheet) {
+            if ($sheet['properties']['title'] === $onglet) {
+                return;
+            }
+        }
+        $r = Http::withoutVerifying()->withToken($this->accessToken)
+            ->post("{$this->baseUrl}/{$this->spreadsheetId}:batchUpdate", [
+                'requests' => [['addSheet' => ['properties' => ['title' => $onglet, 'gridProperties' => ['frozenRowCount' => 1]]]]],
+            ]);
+        if ($r->failed()) {
+            throw new \Exception("Création de l'onglet {$onglet} impossible : " . $r->body());
+        }
+        $this->ajouterLignes($onglet, [$entetes]);
+    }
+
+    /** Ajoute plusieurs lignes à la suite (un seul appel). */
+    public function ajouterLignes(string $onglet, array $lignes): void
+    {
+        if (!$lignes) {
+            return;
+        }
+        $range = urlencode($onglet . '!A:A');
+        $r = Http::withoutVerifying()->withToken($this->accessToken)
+            ->withQueryParameters(['valueInputOption' => 'RAW', 'insertDataOption' => 'INSERT_ROWS'])
+            ->post("{$this->baseUrl}/{$this->spreadsheetId}/values/{$range}:append", ['values' => $lignes]);
+        if ($r->failed()) {
+            throw new \Exception("Écriture dans l'onglet {$onglet} impossible : " . $r->body());
+        }
+    }
+
+    public function getSpreadsheetId(): string
+    {
+        return $this->spreadsheetId;
     }
 }

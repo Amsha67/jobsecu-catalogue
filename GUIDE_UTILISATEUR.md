@@ -126,6 +126,8 @@ Pour remplir une famille entière sans déposer les PDF 5 par 5. Le texte des PD
    Il doit être différent de `GOOGLE_SPREADSHEET_ID` (le sheet client) : l'outil refuse sinon.
 3. Partager le sheet résultats en « Éditeur » avec l'adresse `client_email` de `storage/app/google-credentials.json`.
 
+Familles prêtes : `mains`, `tete`, `auditive`, `pieds` (onglets résultats MAINS, TETE, AUDITIVE, PIEDS).
+
 ### Tester sur 10 fiches (résultat immédiat)
 ```
 php artisan catalogue:envoyer mains "C:\chemin\vers\Fiches\Mains" --test=10

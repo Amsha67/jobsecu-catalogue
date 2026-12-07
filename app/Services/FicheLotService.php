@@ -186,9 +186,14 @@ TXT;
             'alertes' => ['type' => 'array', 'items' => ['type' => 'string']],
         ];
         foreach ($this->famille['champs'] as $cle => [$libelle, $multiple, $valeurs]) {
-            $props[$cle] = $multiple
-                ? ['type' => 'array', 'items' => ['type' => 'string', 'enum' => $valeurs]]
-                : ['type' => 'string', 'enum' => array_merge([''], $valeurs)];
+            if ($valeurs === null) {
+                // champ libre
+                $props[$cle] = $multiple ? ['type' => 'array', 'items' => ['type' => 'string']] : ['type' => 'string'];
+            } else {
+                $props[$cle] = $multiple
+                    ? ['type' => 'array', 'items' => ['type' => 'string', 'enum' => $valeurs]]
+                    : ['type' => 'string', 'enum' => array_merge([''], $valeurs)];
+            }
         }
         return [
             'type' => 'object',

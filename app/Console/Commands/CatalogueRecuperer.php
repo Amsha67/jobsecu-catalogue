@@ -36,7 +36,7 @@ class CatalogueRecuperer extends Command
             return self::SUCCESS;
         }
 
-        $client = new Client();
+        $client = new Client(apiKey: config('services.anthropic.key') ?: null);
         $lot = $client->messages->batches->retrieve($etat['lot']);
         $c = $lot->requestCounts;
         if ($lot->processingStatus !== 'ended') {

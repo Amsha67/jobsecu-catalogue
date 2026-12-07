@@ -105,7 +105,7 @@ class CatalogueEnvoyer extends Command
             return self::SUCCESS;
         }
 
-        $client = new Client();
+        $client = new Client(apiKey: config('services.anthropic.key') ?: null);
 
         return $test ? $this->direct($client, $service, $fiches, $ignorees) : $this->enLot($client, $service, $fiches, $ignorees);
     }

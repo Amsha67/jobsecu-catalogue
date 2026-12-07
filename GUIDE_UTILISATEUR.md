@@ -152,3 +152,11 @@ Si le lot n'est pas fini, la commande le dit : la relancer plus tard. Une copie 
 
 ### Ajouter une famille
 Dans `config/familles.php`, copier le bloc `mains` et adapter : onglet source, onglet résultats, consignes et listes de valeurs.
+
+### Erreur de connexion (« Anthropic API Connection Error »)
+Sous Windows, PHP n'a souvent pas la liste des certificats SSL. Pour corriger une fois pour toutes :
+1. Télécharger https://curl.se/ca/cacert.pem et l'enregistrer, par ex. dans `C:\php\extras\ssl\cacert.pem`.
+2. Dans le `php.ini` (la commande `php --ini` indique lequel), mettre :
+   `curl.cainfo = "C:\php\extras\ssl\cacert.pem"`
+   `openssl.cafile = "C:\php\extras\ssl\cacert.pem"`
+3. Fermer et rouvrir le terminal, puis relancer.

@@ -126,7 +126,13 @@ class CatalogueEnvoyer extends Command
                 [$donnees, $alertes] = FicheLotService::lireReponse($message);
                 $cout = FicheLotService::cout($message->usage, lot: false);
             } catch (\Throwable $e) {
-                [$donnees, $alertes, $cout] = [null, ['Erreur API : ' . $e->getMessage()], 0.0];
+                $detail = $e->getPrevious() ? ' (' . $e->getPrevious()->getMessage() . ')' : '';
+                [$donnees, $alertes, $cout] = [null, ['Erreur API : ' . $e->getMessage() . $detail], 0.0];
+                if (str_contains($e->getMessage(), 'Connection')) {
+                    $this->error('Connexion à Claude impossible' . $detail);
+                    $this->error('Arrêt pour ne rien écrire de vide. Voir « Erreur de connexion » dans GUIDE_UTILISATEUR.md.');
+                    return self::FAILURE;
+                }
             }
             $fiche = $service->completerRapprochement($fiche, $donnees, $this->references);
             $alertes = array_merge($service->alertesRapprochement($fiche), $alertes);

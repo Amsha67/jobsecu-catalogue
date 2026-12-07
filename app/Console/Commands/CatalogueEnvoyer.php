@@ -31,6 +31,9 @@ class CatalogueEnvoyer extends Command
 
     public function handle(): int
     {
+        // Certains PDF contiennent de grosses images : on laisse plus de mémoire à l'extraction
+        ini_set('memory_limit', '2048M');
+
         $service = new FicheLotService($this->argument('famille'));
         $famille = $service->famille();
         $test = $this->option('test') !== null ? max(1, (int) $this->option('test')) : null;
@@ -57,6 +60,11 @@ class CatalogueEnvoyer extends Command
         $ignorees = [];
         foreach ($pdfs as $i => $chemin) {
             $nom = basename($chemin);
+            $this->line(sprintf('  [%d/%d] %s', $i + 1, count($pdfs), $nom));
+            if (filesize($chemin) > FicheLotService::TAILLE_MAX_MO * 1024 * 1024) {
+                $ignorees[] = [$nom, 'PDF trop lourd (plus de ' . FicheLotService::TAILLE_MAX_MO . ' Mo) : à traiter à la main'];
+                continue;
+            }
             try {
                 $texte = $service->extraireTexte($chemin);
             } catch (\Throwable $e) {

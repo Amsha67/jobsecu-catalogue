@@ -21,6 +21,7 @@ class FicheLotService
     public const PRIX_SORTIE = 0.50;
 
     private const TEXTE_MINIMUM = 150;   // en dessous : PDF scanné ou vide
+    public const TAILLE_MAX_MO = 40;     // au-delà : PDF ignoré (trop lourd, en général des images)
 
     private array $famille;
 
@@ -59,7 +60,13 @@ class FicheLotService
     /** Retourne le texte du PDF, ou null si le PDF n'a pas de texte exploitable (scan). */
     public function extraireTexte(string $chemin): ?string
     {
-        $texte = (new Parser())->parseFile($chemin)->getText();
+        $config = new \Smalot\PdfParser\Config();
+        $config->setRetainImageContent(false);   // on ne garde pas les images : seul le texte compte
+        $parser = new Parser([], $config);
+        $document = $parser->parseFile($chemin);
+        $texte = $document->getText();
+        unset($document, $parser);
+        gc_collect_cycles();
         $texte = mb_convert_encoding($texte, 'UTF-8', 'UTF-8');
         $texte = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $texte);
         $texte = preg_replace("/[ \t]+/u", ' ', $texte);
